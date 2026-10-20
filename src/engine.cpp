@@ -876,10 +876,11 @@ void Engine::initVulkan() {
 
 	std::cout << "initialising vulkan! :>\n";
 
+	initWindow();
+
 	createInstance(); 
 	initCompute(PARTICLE_COUNT, MAX_FRAMES_IN_FLIGHT);
 	setupDebugMessenger(); 
-	initWindow();
 	createSurface(); 
 	pickPhysicalDevice(); 
 	createLogicalDevice(); 
