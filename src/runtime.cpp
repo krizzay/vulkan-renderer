@@ -97,13 +97,13 @@ void Renderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t image
 
 		vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
-		VkBuffer vertexBuffers[] = { engine->resources->indexVertexBuffer };
+		VkBuffer vertexBuffers[] = { engine->getIndexVertexBuffer() };
 
-		VkDeviceSize offsets[] = { engine->resources->indiciesSize };
+		VkDeviceSize offsets[] = { engine->getIndiciesSize() };
 		vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertexBuffers, offsets);
-		vkCmdBindIndexBuffer(commandBuffer, engine->resources->indexVertexBuffer, 0, VK_INDEX_TYPE_UINT32);
+		vkCmdBindIndexBuffer(commandBuffer, engine->getIndexVertexBuffer(), 0, VK_INDEX_TYPE_UINT32);
 
-		VkBuffer isntanceBuffers[] = { engine->resources->instanceBuffer };
+		VkBuffer isntanceBuffers[] = { engine->getInstanceBuffer() };
 		VkDeviceSize instanceOffsets[] = { 0 };
 		vkCmdBindVertexBuffers(commandBuffer, 1, 1, isntanceBuffers, instanceOffsets);
 
@@ -129,21 +129,23 @@ void Renderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t image
 							sizeof(pushConstans), 
 							&constants);
 		//push moveAmount, movement and speed instead of view and then do camera calculations in the shader or sumtin
+		//i mean why? does it matter that much??
 
 		vkCmdBindDescriptorSets(commandBuffer, 
 								VK_PIPELINE_BIND_POINT_GRAPHICS, 
 								state.pipelineLayout, 
 								0, 
 								1, 
-								&engine->resources->globalDescriptorSets[state.currentFrame], 
+								&engine->getGlobalDescriptorSets()[state.currentFrame], 
 								0, 
 								nullptr);
 
 		//draw all the objects
 		
-		for (size_t i = 0; i < engine->resources->objects.size(); i++) {
+		std::vector<object>& objects = engine->getObjects();
+		for (size_t i = 0; i < objects.size(); i++) {
 			
-			if(!engine->resources->objects[i].render) {
+			if(!objects[i].render) {
 				continue;
 			}
 			/* TODO:
@@ -158,11 +160,11 @@ void Renderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t image
 									state.pipelineLayout, 
 									1, 
 									1, 
-									&engine->resources->objectDescriptorSets[i][state.currentFrame], 
+									&engine->getObjectDescriptorSets()[i][state.currentFrame], 
 									0, 
 									nullptr);
 
-			int instancesToDraw = engine->resources->objects[i].instanceCount; 
+			int instancesToDraw = objects[i].instanceCount; 
 			int firstInstace = 1;
 
 			if (instancesToDraw == 1) {
@@ -170,9 +172,9 @@ void Renderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t image
 			}
 
 			//consider indirect draw
-			vkCmdDrawIndexed(commandBuffer, static_cast<uint32_t>(engine->resources->indicieOffsets[i+1] 
-															- engine->resources->indicieOffsets[i]),
-				instancesToDraw, static_cast<uint32_t>(engine->resources->indicieOffsets[i]),  0, firstInstace);
+			vkCmdDrawIndexed(commandBuffer, static_cast<uint32_t>(engine->getIndicieOffsets()[i+1] 
+															- engine->getIndicieOffsets()[i]),
+				instancesToDraw, static_cast<uint32_t>(engine->getIndicieOffsets()[i]),  0, firstInstace);
 		}
 
 		ImGui_ImplVulkan_NewFrame();
@@ -190,7 +192,7 @@ void Renderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t image
 		vkCmdBindVertexBuffers(commandBuffer, 
 								0, 
 								1, 
-								&engine->resources->shaderStorageBuffers[state.currentFrame], 
+								&engine->getShaderStorageBuffers()[state.currentFrame], 
 								particleOffsets);
 
 		vkCmdDraw(commandBuffer, PARTICLE_COUNT, 1, 0, 0);
@@ -221,9 +223,10 @@ void Renderer::showDebugPanel() {
 
 	 
 	if(ImGui::CollapsingHeader("objects")) {
-		int32_t id = 0; //TODO: change this, give each object an id or something
-		for(auto object = engine->resources->objects.begin();
-			   object != engine->resources->objects.end(); object++){
+		int32_t id = 0; //TODO: change this, give each object an id or something, in the object class that is
+		std::vector<object>& objects = engine->getObjects();
+		for(auto object = objects.begin();
+			   object != objects.end(); object++){
 
 			std::string title = "object ";
 			title += std::to_string(id);
@@ -261,19 +264,19 @@ void Renderer::updateUniformBuffer(uint32_t currentImage) {
 	//gubo.viewPos = glm::vec3(0,0,1);
 	gubo.specExponent = specularExponent;
 
-	
 	//std::cout << "norm pos - " << glm::normalize(pos) << std::endl;
 
 	void* data;
-	vkMapMemory(state.device, engine->resources->globalUniformBuffersMemory[currentImage], 0, sizeof(gubo), 0, &data);
+	vkMapMemory(state.device, engine->getGlobalUniformBuffersMemory()[currentImage], 0, sizeof(gubo), 0, &data);
 	memcpy(data, &gubo, sizeof(gubo));
-	vkUnmapMemory(state.device, engine->resources->globalUniformBuffersMemory[currentImage]);
+	vkUnmapMemory(state.device, engine->getGlobalUniformBuffersMemory()[currentImage]);
 
 	//update per object ubos
 
 	int32_t idx = 0;
-	for(auto object = engine->resources->objects.begin(); 
-			object != engine->resources->objects.end();
+	std::vector<object>& objects = engine->getObjects();
+	for(auto object = objects.begin(); 
+			object != objects.end();
 			object++)
 	{
 		UniformBufferObject ubo{};
@@ -287,9 +290,9 @@ void Renderer::updateUniformBuffer(uint32_t currentImage) {
 		ubo.model = glm::scale(ubo.model, object->scale);
 
 		void* data;
-		vkMapMemory(state.device, engine->resources->uniformBuffersMemory[idx][currentImage], 0, sizeof(ubo), 0, &data);
+		vkMapMemory(state.device, engine->getUniformBuffersMemory()[idx][currentImage], 0, sizeof(ubo), 0, &data);
 		memcpy(data, &ubo, sizeof(ubo));
-		vkUnmapMemory(state.device, engine->resources->uniformBuffersMemory[idx][currentImage]);
+		vkUnmapMemory(state.device, engine->getUniformBuffersMemory()[idx][currentImage]);
 
 		idx++;
 	}
@@ -301,21 +304,23 @@ void Renderer::drawFrame() {
 	submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 
 	// Compute submission        
-	vkWaitForFences(state.device, 1, &engine->compute->m_inFlightFences[state.currentFrame], VK_TRUE, UINT64_MAX);
+	vkWaitForFences(state.device, 1, &engine->getComputeInFlightFences()[state.currentFrame], VK_TRUE, UINT64_MAX);
 
-	engine->compute->updateComputeUniformBuffer(state.currentFrame);
+	engine->updateComputeUniformBuffer(state.currentFrame);
 
-	vkResetFences(state.device, 1, &engine->compute->m_inFlightFences[state.currentFrame]);
+	vkResetFences(state.device, 1, &engine->getComputeInFlightFences()[state.currentFrame]);
 
-	engine->compute->resetCommandBuffer(state.currentFrame, /*VkCommandBufferResetFlagBits*/ 0);
-	engine->compute->recordComputeCommandBuffer(epochTime, state.currentFrame);
+	engine->resetCommandBuffer(state.currentFrame, /*VkCommandBufferResetFlagBits*/ 0);
+	engine->recordComputeCommandBuffer(epochTime, state.currentFrame);
 
 	submitInfo.commandBufferCount = 1;
-	submitInfo.pCommandBuffers = &engine->compute->m_commandBuffers[state.currentFrame];
+	auto computeCmdBuffers = engine->getComputeCommandBuffers();
+	submitInfo.pCommandBuffers = &(computeCmdBuffers[state.currentFrame]);
 	submitInfo.signalSemaphoreCount = 1;
-	submitInfo.pSignalSemaphores = &engine->compute->m_finishedSemaphores[state.currentFrame];
+	auto computeSemaphores = engine->getComputeFinishedSemaphores();
+	submitInfo.pSignalSemaphores = &(computeSemaphores[state.currentFrame]);
 	
-	engine->compute->submitCommandBuffer(state.currentFrame, submitInfo);
+	engine->submitCommandBuffer(state.currentFrame, submitInfo);
 
 	// Graphics submission
 	vkWaitForFences(state.device, 1, &state.inFlightFences[state.currentFrame], VK_TRUE, UINT64_MAX);
@@ -345,7 +350,7 @@ void Renderer::drawFrame() {
 	//vkResetCommandBuffer(commandBuffers[currentFrame], /*VkCommandBufferResetFlagBits*/ 0); //not needed with the one time command buffer bit set i think maybe
 
 	VkSemaphore waitSemaphores[] = { state.imageAvailableSemaphores[state.currentFrame], 
-							engine->compute->m_finishedSemaphores[state.currentFrame] };
+							engine->getComputeFinishedSemaphores()[state.currentFrame] };
 	VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 
 										  VK_PIPELINE_STAGE_VERTEX_INPUT_BIT };
 	submitInfo = {};

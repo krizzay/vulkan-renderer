@@ -195,22 +195,30 @@ void Compute::createComputeUniformBuffers(VkPhysicalDevice physicalDevice) {
 
 void Compute::createComputeSyncObjects() {
 	
-        m_finishedSemaphores.resize(m_maxFramesInFlight);
-        m_inFlightFences.resize(m_maxFramesInFlight);
-
+	m_finishedSemaphores.resize(m_maxFramesInFlight);
+	m_inFlightFences.resize(m_maxFramesInFlight);
 	
-        VkSemaphoreCreateInfo semaphoreInfo{};
-        semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+	VkSemaphoreCreateInfo semaphoreInfo{};
+	semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
-        VkFenceCreateInfo fenceInfo{};
-        fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-        fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+	VkFenceCreateInfo fenceInfo{};
+	fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+	fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
 	for (size_t i = 0; i < m_maxFramesInFlight; i++){
-            if (vkCreateSemaphore(*m_device, &semaphoreInfo, nullptr, &m_finishedSemaphores[i]) != VK_SUCCESS ||
-                vkCreateFence(*m_device, &fenceInfo, nullptr, &m_inFlightFences[i]) != VK_SUCCESS) {
-                throw std::runtime_error("failed to create compute synchronization objects for a frame!");
-            }
+		if (vkCreateSemaphore(*m_device, 
+							  &semaphoreInfo, 
+							  nullptr, 
+							  &m_finishedSemaphores[i]) 
+			!= VK_SUCCESS ||
+			vkCreateFence(*m_device, 
+						  &fenceInfo, 
+						  nullptr, 
+						  &m_inFlightFences[i]) 
+			!= VK_SUCCESS) {
+
+			throw std::runtime_error("failed to create compute synchronization objects for a frame!");
+		}
 	}
 }
 void Compute::resetCommandBuffer(uint32_t currentFrame, uint32_t commandBufferResetFlagBits){

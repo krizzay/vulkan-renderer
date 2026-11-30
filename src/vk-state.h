@@ -1,6 +1,10 @@
 #pragma once
+#include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <vector>
+#include <iostream>
+#include "vulkan/vulkan.h"
 
 // singelton struct with common vulkan things which are shared/all used in the different files
 struct VkState {

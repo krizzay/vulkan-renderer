@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "structs.h"
+#include "resources.h"
 #include "compute.h"
 #include "window.h"
 #include "engine-utils.h"
@@ -9,6 +10,7 @@
 #include <vector>
 #include <array>
 #include <cstring>
+#include <cmath>
 #include <memory>
 #include <set>
 #include <algorithm>
@@ -95,20 +97,90 @@ VkSampleCountFlagBits getMaxUsableSampleCount(VkPhysicalDevice physicalDevice) {
 
 }//namespace
  
-Engine::Engine(uint32_t width, uint32_t height, uint32_t max_frames_in_flight, uint32_t particle_count)
+class EngineImpl {
+	public:
+#ifdef NDEBUG
+		const bool enableValidationLayers = false;
+#else
+		const bool enableValidationLayers = true;
+#endif
+		std::unique_ptr<Compute> compute;
+		std::unique_ptr<Resources> resources;
+		std::unique_ptr<Window> window;
+		VkState& state;
+
+	public:
+		EngineImpl(uint32_t width, uint32_t height, uint32_t max_frames_in_flight, uint32_t particle_count);
+		~EngineImpl();
+
+		void createInstance();
+		void setupDebugMessenger(); 
+		void createSurface(); 
+		void initWindow();
+		void pickPhysicalDevice(); 
+		void createLogicalDevice(); 
+		void initCompute(const uint32_t particleCount, const int maxFramesInFlight);
+		void initResources();
+		void createSwapchain(); 
+
+		void setResourcesThings();
+
+		void createImageViews(); // image view for swap chain 
+		void createRenderPass(); 
+		void createGraphicsPipeline(); 
+		void createParticleGraphicsPipeline(); 
+		void createCommandPool(); 
+
+		//void setupCommandBuffer(); // consider
+
+		void createFramebuffers(); 
+
+		void createCommandBuffers();
+		void createSyncObjects(); 
+
+		QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device);
+
+		void initVulkan();
+		void cleanupSwapChain();
+		void cleanup();
+		void recreateSwapChain();
+		void initImgui();
+
+	private:
+
+		const std::vector<const char*> validationLayers = {
+			"VK_LAYER_KHRONOS_validation"//,
+			//"VK_LAYER_LUNARG_monitor"    //     this validation layer doesnt work on linux even though apparently it should?? idk man
+		};
+
+		const std::vector<const char*> deviceExtensions = {
+			VK_KHR_SWAPCHAIN_EXTENSION_NAME
+		};
+
+		const uint32_t WIDTH = 800;
+		const uint32_t HEIGHT = 600;
+		const uint32_t MAX_FRAMES_IN_FLIGHT = 2;
+		const uint32_t PARTICLE_COUNT = 2;
+
+		SwapChainSupportDetails querySwapChainSupport(VkPhysicalDevice device);
+		bool checkDeviceExtensionSupport(VkPhysicalDevice device);
+		bool isDeviceSuitable(VkPhysicalDevice device);
+
+};
+
+EngineImpl::EngineImpl(uint32_t width, uint32_t height, uint32_t max_frames_in_flight, uint32_t particle_count)
 	: WIDTH {width}
 	, HEIGHT {height}
 	, MAX_FRAMES_IN_FLIGHT{max_frames_in_flight}
 	, PARTICLE_COUNT{particle_count}
 	, state{VkState::getInstance()}
-{
-}
+{ }
 
-Engine::~Engine(){
+EngineImpl::~EngineImpl(){
 	cleanup();
 }
 
-void Engine::createInstance() {
+void EngineImpl::createInstance() {
 	if (enableValidationLayers && !checkValidationLayerSupport(validationLayers)) {
 		throw std::runtime_error("validation layers requested, but not available!");
 	}
@@ -148,13 +220,13 @@ void Engine::createInstance() {
 	}
 }
 
-void Engine::createSurface() {
+void EngineImpl::createSurface() {
 	if (glfwCreateWindowSurface(state.instance, state.window, nullptr, &state.surface) != VK_SUCCESS) {
 		throw std::runtime_error("failed to create window surface!");
 	}
 }
 
-void Engine::pickPhysicalDevice() {
+void EngineImpl::pickPhysicalDevice() {
 	uint32_t deviceCount = 0;
 	vkEnumeratePhysicalDevices(state.instance, &deviceCount, nullptr);
 
@@ -179,7 +251,7 @@ void Engine::pickPhysicalDevice() {
 
 }
 
-QueueFamilyIndices Engine::findQueueFamilies(VkPhysicalDevice device) {
+QueueFamilyIndices EngineImpl::findQueueFamilies(VkPhysicalDevice device) {
 	QueueFamilyIndices indices;
 
 	uint32_t queueFamilyCount = 0;
@@ -211,7 +283,7 @@ QueueFamilyIndices Engine::findQueueFamilies(VkPhysicalDevice device) {
 	return indices;
 }
     
-void Engine::createLogicalDevice() {
+void EngineImpl::createLogicalDevice() {
 	QueueFamilyIndices indices = this->findQueueFamilies(state.physicalDevice);
 
 	std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
@@ -261,24 +333,24 @@ void Engine::createLogicalDevice() {
 	vkGetDeviceQueue(state.device, indices.presentFamily.value(), 0, &state.presentQueue);
 }
 
-void Engine::initCompute(const uint32_t particleCount, const int maxFramesInFlight){
+void EngineImpl::initCompute(const uint32_t particleCount, const int maxFramesInFlight){
 	compute = std::make_unique<Compute>(&state.device, 
 										maxFramesInFlight, 
 										particleCount);
 }
 
-void Engine::initResources() { 
+void EngineImpl::initResources() { 
 	resources = std::make_unique<Resources>(state.device, 
 											state.physicalDevice, 
 											state.graphicsQueue);
 }
 
-void Engine::initWindow() {
+void EngineImpl::initWindow() {
 	window = std::make_unique<Window>();
 	window->initWindow();
 }
 
-bool Engine::checkDeviceExtensionSupport(VkPhysicalDevice device) {
+bool EngineImpl::checkDeviceExtensionSupport(VkPhysicalDevice device) {
 	uint32_t extensionCount;
 	vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);
 
@@ -294,7 +366,7 @@ bool Engine::checkDeviceExtensionSupport(VkPhysicalDevice device) {
 	return requiredExtensions.empty();
 }
 
-void Engine::createSwapchain() {
+void EngineImpl::createSwapchain() {
 	SwapChainSupportDetails swapchainSupport = querySwapChainSupport(state.physicalDevice);
 
 	VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(swapchainSupport.formats);
@@ -347,7 +419,7 @@ void Engine::createSwapchain() {
 
 }
 
-void Engine::createImageViews() {
+void EngineImpl::createImageViews() {
 	state.swapchainImageViews.resize(state.swapchainImages.size());
 
 	for (uint32_t i = 0; i < state.swapchainImages.size(); i++) {
@@ -355,7 +427,7 @@ void Engine::createImageViews() {
 	}
 }
 
-void Engine::createRenderPass() {
+void EngineImpl::createRenderPass() {
 	VkAttachmentDescription colorAttachment{};
 	colorAttachment.format = state.swapchainImageFormat;
 	colorAttachment.samples = state.msaaSamples;
@@ -428,7 +500,7 @@ void Engine::createRenderPass() {
 	}
 }
 
-SwapChainSupportDetails Engine::querySwapChainSupport(VkPhysicalDevice device) {
+SwapChainSupportDetails EngineImpl::querySwapChainSupport(VkPhysicalDevice device) {
 	SwapChainSupportDetails details;
 
 	vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, state.surface, &details.capabilities);
@@ -452,7 +524,7 @@ SwapChainSupportDetails Engine::querySwapChainSupport(VkPhysicalDevice device) {
 	return details;
 }
 
-bool Engine::isDeviceSuitable(VkPhysicalDevice device) {
+bool EngineImpl::isDeviceSuitable(VkPhysicalDevice device) {
 	QueueFamilyIndices indices = this->findQueueFamilies(device);
 
 	bool extensionsSupported = this->checkDeviceExtensionSupport(device);
@@ -469,7 +541,7 @@ bool Engine::isDeviceSuitable(VkPhysicalDevice device) {
 	return indices.isComplete() && extensionsSupported && swapchainAdequate && supportedFeatures.samplerAnisotropy;
 }
 
-void Engine::setupDebugMessenger() {
+void EngineImpl::setupDebugMessenger() {
 	if (enableValidationLayers == false) return;
 
 	VkDebugUtilsMessengerCreateInfoEXT createInfo;
@@ -480,7 +552,7 @@ void Engine::setupDebugMessenger() {
 	}
 }
 
-void Engine::createGraphicsPipeline() {
+void EngineImpl::createGraphicsPipeline() {
 	auto vertShaderCode = readFile(shaderPath + "vert.spv");
 	auto fragShaderCode = readFile(shaderPath + "frag.spv");
 
@@ -635,7 +707,7 @@ void Engine::createGraphicsPipeline() {
 	vkDestroyShaderModule(state.device, vertShaderModule, nullptr);
 }
 
-void Engine::createParticleGraphicsPipeline() {
+void EngineImpl::createParticleGraphicsPipeline() {
 	auto vertShaderCode = readFile("../shaders/partVert.spv");
 	auto fragShaderCode = readFile("../shaders/partFrag.spv");
 
@@ -783,7 +855,7 @@ void Engine::createParticleGraphicsPipeline() {
 	vkDestroyShaderModule(state.device, vertShaderModule, nullptr);
 }
 
-void Engine::setResourcesThings() {
+void EngineImpl::setResourcesThings() {
 
 	auto msaaSamplesSptr = std::make_shared<VkSampleCountFlagBits>(state.msaaSamples);
 	resources->setMsaaSamples(msaaSamplesSptr);
@@ -796,7 +868,7 @@ void Engine::setResourcesThings() {
 
 }
 
-void Engine::createCommandPool() {
+void EngineImpl::createCommandPool() {
 	QueueFamilyIndices queueFamilyIndices = findQueueFamilies(state.physicalDevice);
 
 	VkCommandPoolCreateInfo poolInfo{};
@@ -812,7 +884,7 @@ void Engine::createCommandPool() {
 	resources->setCommandPool(commandPoolSptr);
 }
 
-void Engine::createFramebuffers() {
+void EngineImpl::createFramebuffers() {
 	state.swapchainFramebuffers.resize(state.swapchainImageViews.size());
 
 	for (size_t i = 0; i < state.swapchainImageViews.size(); i++) {
@@ -837,7 +909,7 @@ void Engine::createFramebuffers() {
 	}
 }
 
-void Engine::createCommandBuffers() {
+void EngineImpl::createCommandBuffers() {
 	state.commandBuffers.resize(MAX_FRAMES_IN_FLIGHT);
 
 	VkCommandBufferAllocateInfo allocInfo{};
@@ -851,7 +923,7 @@ void Engine::createCommandBuffers() {
 	}
 }
 
-void Engine::createSyncObjects() {
+void EngineImpl::createSyncObjects() {
 	state.imageAvailableSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
 	state.renderFinishedSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
 	state.inFlightFences.resize(MAX_FRAMES_IN_FLIGHT);
@@ -872,7 +944,7 @@ void Engine::createSyncObjects() {
 	}
 }
 
-void Engine::initVulkan() {
+void EngineImpl::initVulkan() {
 
 	std::cout << "initialising vulkan! :>\n";
 
@@ -926,7 +998,7 @@ void Engine::initVulkan() {
 	std::cout << "vulkan initialised :]\n";
 }
 
-void Engine::cleanupSwapChain() {
+void EngineImpl::cleanupSwapChain() {
 	vkDestroyImageView(state.device, resources->colorImageView, nullptr);
 	vkDestroyImage(state.device, resources->colorImage, nullptr);
 	vkFreeMemory(state.device, resources->colorImageMemory, nullptr);
@@ -952,7 +1024,7 @@ void Engine::cleanupSwapChain() {
 	vkDestroySwapchainKHR(state.device, state.swapchain, nullptr);
 }
 
-void Engine::cleanup() {
+void EngineImpl::cleanup() {
 	ImGui_ImplVulkan_Shutdown();
 	ImGui_ImplGlfw_Shutdown();
 	ImGui::DestroyContext();
@@ -987,7 +1059,7 @@ void Engine::cleanup() {
 	std::cout << "cleanup complete" << std::endl;
 }
 
-void Engine::recreateSwapChain() {
+void EngineImpl::recreateSwapChain() {
 	int width = 0, height = 0;
 	glfwGetFramebufferSize(state.window, &width, &height);
 	while (width == 0 || height == 0) {
@@ -1010,7 +1082,7 @@ void Engine::recreateSwapChain() {
 	createFramebuffers();
 }
 
-void Engine::initImgui() {
+void EngineImpl::initImgui() {
 
 	std::cout << "initialising imgui! :>\n";
 
@@ -1080,3 +1152,101 @@ void flushSetupCommands()
 }
 */
 
+Engine::Engine(uint32_t width, 
+			   uint32_t height, 
+			   uint32_t max_frames_in_flight, 
+			   uint32_t particle_count)
+	: pimpl{std::make_unique<EngineImpl>(width, height, max_frames_in_flight, particle_count)}
+{ }
+
+Engine::~Engine() = default;
+
+void Engine::initVulkan() {
+	pimpl->initVulkan();
+}
+
+void Engine::initImgui() {
+	pimpl->initImgui();
+}
+
+void Engine::recreateSwapChain() {
+	pimpl->recreateSwapChain();
+}
+
+// resources
+VkBuffer& Engine::getIndexVertexBuffer() {
+	return pimpl->resources->indexVertexBuffer;
+}
+
+uint32_t Engine::getIndiciesSize() {
+	return pimpl->resources->indiciesSize;
+}
+
+VkBuffer& Engine::getInstanceBuffer() {
+	return pimpl->resources->instanceBuffer;
+}
+
+std::vector<VkDescriptorSet>& Engine::getGlobalDescriptorSets() {
+	return pimpl->resources->globalDescriptorSets;
+}
+
+std::vector<object>& Engine::getObjects() {
+	return pimpl->resources->objects;
+}
+
+std::vector<std::vector<VkDescriptorSet>>& Engine::getObjectDescriptorSets() {
+	return pimpl->resources->objectDescriptorSets;
+}
+
+std::vector<uint32_t> Engine::getIndicieOffsets() {
+	return pimpl->resources->indicieOffsets;
+}
+
+std::vector<VkBuffer>& Engine::getShaderStorageBuffers() {
+	return pimpl->resources->shaderStorageBuffers;
+}
+
+std::vector<VkDeviceMemory>& Engine::getGlobalUniformBuffersMemory() {
+	return pimpl->resources->globalUniformBuffersMemory;
+}
+
+std::vector<std::vector<VkBuffer>>& Engine::getUniformBuffers() {
+	return pimpl->resources->uniformBuffers;
+}
+
+std::vector<std::vector<VkDeviceMemory>>& Engine::getUniformBuffersMemory() {
+	return pimpl->resources->uniformBuffersMemory;
+}
+
+// compute
+void Engine::resetCommandBuffer(uint32_t currentFrame, uint32_t commandBufferResetFlagBits) {
+	pimpl->compute->resetCommandBuffer(currentFrame, commandBufferResetFlagBits);
+}
+
+void Engine::updateComputeUniformBuffer(uint32_t currentImage) {
+	pimpl->compute->updateComputeUniformBuffer(currentImage);
+}
+
+void Engine::recordComputeCommandBuffer(float deltaTime, uint32_t currentFrame) {
+	pimpl->compute->recordComputeCommandBuffer(deltaTime, currentFrame);
+}
+
+void Engine::submitCommandBuffer(uint32_t currentFrame, VkSubmitInfo submitInfo) {
+	pimpl->compute->submitCommandBuffer(currentFrame, submitInfo);
+}
+
+VkQueue& Engine::getComputeQueue() {
+	return pimpl->compute->m_queue;
+}
+
+std::vector<VkSemaphore> Engine::getComputeFinishedSemaphores() {
+	return pimpl->compute->m_finishedSemaphores;
+}
+
+std::vector<VkFence> Engine::getComputeInFlightFences() {
+	return pimpl->compute->m_inFlightFences;
+}
+
+std::vector<VkCommandBuffer> Engine::getComputeCommandBuffers() {
+	return pimpl->compute->m_commandBuffers;
+}
