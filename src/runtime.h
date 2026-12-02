@@ -5,34 +5,37 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-class Renderer {
-	public:
+namespace Krizzin {
 
-		Renderer();
+	class Renderer {
+		public:
 
-		void run();
+			Renderer();
 
-	private:
+			void run();
 
-		std::unique_ptr<Engine> engine;
-		VkState& state;
+		private:
 
-		// renderer variables
-		glm::vec3 rotat = { 0.5f, 0.0f, 0.5f };
-		glm::vec3 pos = { 0.0f, 0.0f, 0.0f };
-		float specularExponent = 2;
-		glm::vec3 lightDir = {1,0,-0.5};
+			std::unique_ptr<Engine> engine;
+			VkState& state;
 
-		// time stuff
-		double lastTime;
-		float deltaTime;
-		float epochTime = 0;
+			// renderer variables
+			glm::vec3 rotat = { 0.5f, 0.0f, 0.5f };
+			glm::vec3 pos = { 0.0f, 0.0f, 0.0f };
+			float specularExponent = 2;
+			glm::vec3 lightDir = {1,0,-0.5};
 
-		void mainLoop();
+			// time stuff
+			double lastTime;
+			float deltaTime;
+			float epochTime = 0;
 
-		void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex);
-		void showDebugPanel();
-		void updateUniformBuffer(uint32_t currentImage);
-		void drawFrame();
-};
+			void mainLoop();
 
+			void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex);
+			void showDebugPanel();
+			void updateUniformBuffer(uint32_t currentImage);
+			void drawFrame();
+	};
+
+}//Krizz

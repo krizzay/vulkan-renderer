@@ -1,51 +1,51 @@
 #pragma once
 #include <vulkan/vulkan.h>
+#include "vk-state.h"
 #include <vector>
 
-class Compute {
-	public:
-		VkQueue m_queue;
-		std::vector<VkSemaphore> m_finishedSemaphores;
-		std::vector<VkFence> m_inFlightFences;
-		std::vector<VkCommandBuffer> m_commandBuffers;
+namespace Krizzin {
 
-		Compute(VkDevice* device, int maxFramesInFlight, uint32_t particleCount);
-		~Compute();
+	class Compute {
+		public:
+			VkQueue m_queue;
+			std::vector<VkSemaphore> m_finishedSemaphores;
+			std::vector<VkFence> m_inFlightFences;
+			std::vector<VkCommandBuffer> m_commandBuffers;
 
-		// setup
-		void CreateComputeDescriptorSetLayout(); 
-		void createComputePipeline(); 
-		void createComputeDescriptorSets(VkDescriptorPool descriptorPool, std::vector<VkBuffer> shaderStorageBuffers); 
-		void createComputeCommandBuffers(VkCommandPool commandPool); 
-		void createComputeSyncObjects();
-		void createComputeUniformBuffers(VkPhysicalDevice physicalDevice);
+			Compute(int maxFramesInFlight, uint32_t particleCount);
+			~Compute();
 
-		// runtime
-		void resetCommandBuffer(uint32_t currentFrame, uint32_t commandBufferResetFlagBits);
-		void updateComputeUniformBuffer(uint32_t currentImage);
-		void recordComputeCommandBuffer(float deltaTime, uint32_t currentFrame);
-		void submitCommandBuffer(uint32_t currentFrame, VkSubmitInfo submitInfo);
-									
-	private:
+			// setup
+			void CreateComputeDescriptorSetLayout(); 
+			void createComputePipeline(); 
+			void createComputeDescriptorSets(VkDescriptorPool descriptorPool, std::vector<VkBuffer> shaderStorageBuffers); 
+			void createComputeCommandBuffers(VkCommandPool commandPool); 
+			void createComputeSyncObjects();
+			void createComputeUniformBuffers(VkPhysicalDevice physicalDevice);
 
-		VkDevice *m_device; // cahgne to weak ptr??? (i htink weak ptr is the rifgh call here)
+			// runtime
+			void resetCommandBuffer(uint32_t currentFrame, uint32_t commandBufferResetFlagBits);
+			void updateComputeUniformBuffer(uint32_t currentImage);
+			void recordComputeCommandBuffer(float deltaTime, uint32_t currentFrame);
+			void submitCommandBuffer(uint32_t currentFrame, VkSubmitInfo submitInfo);
+										
+		private:
 
-		// maybe make const?
-		int m_maxFramesInFlight;
-		uint32_t m_particleCount;
+			const VkState& state;
 
-		VkDescriptorSetLayout m_descriptorSetLayout;
-		VkPipelineLayout m_pipelineLayout;
-		VkPipeline m_pipeline;
+			const int m_maxFramesInFlight;
+			const uint32_t m_particleCount;
 
-		std::vector<VkBuffer> m_uniformBuffers;
-		std::vector<VkDeviceMemory> m_uniformBuffersMemory;
+			VkDescriptorSetLayout m_descriptorSetLayout;
+			VkPipelineLayout m_pipelineLayout;
+			VkPipeline m_pipeline;
 
-		std::vector<VkDescriptorSet> m_descriptorSets;
+			std::vector<VkBuffer> m_uniformBuffers;
+			std::vector<VkDeviceMemory> m_uniformBuffersMemory;
 
-
-};	
-													
+			std::vector<VkDescriptorSet> m_descriptorSets;
 
 
-
+	};	
+														
+}//Krizzin

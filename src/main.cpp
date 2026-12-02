@@ -1,7 +1,7 @@
 #include "runtime.h"
 
 int main() {
-    Renderer app{};
+	Krizzin::Renderer app{};
 
     try {
         app.run();

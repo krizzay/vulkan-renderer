@@ -4,56 +4,60 @@
 #include <string>
 #include <vector>
 
-VkResult CreateDebugUtilsMessengerEXT(VkInstance instance, 
-									  const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo,
-	   							      const VkAllocationCallbacks* pAllocator, 
-									  VkDebugUtilsMessengerEXT* pDebugMessenger);
+namespace Krizzin {
 
-void DestroyDebugUtilsMessengerEXT(VkInstance instance, 
-								 	VkDebugUtilsMessengerEXT debugMessenger, 
-									const VkAllocationCallbacks* pAllocator);
+	VkResult CreateDebugUtilsMessengerEXT(VkInstance instance, 
+										  const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo,
+										  const VkAllocationCallbacks* pAllocator, 
+										  VkDebugUtilsMessengerEXT* pDebugMessenger);
 
-bool checkValidationLayerSupport(std::vector<const char*>);
+	void DestroyDebugUtilsMessengerEXT(VkInstance instance, 
+										VkDebugUtilsMessengerEXT debugMessenger, 
+										const VkAllocationCallbacks* pAllocator);
 
-std::vector<const char*> getRequiredExtensions(bool enableValidationLayers);
+	bool checkValidationLayerSupport(std::vector<const char*>);
 
-std::vector<char> readFile(const std::string& filename);
+	std::vector<const char*> getRequiredExtensions(bool enableValidationLayers);
 
-VkShaderModule createShaderModule(const std::vector<char>& code, VkDevice device);
+	std::vector<char> readFile(const std::string& filename);
 
-void createBuffer(VkDeviceSize size, 
-				  VkBufferUsageFlags usage, 
-				  VkMemoryPropertyFlags properties,
-				  VkBuffer& buffer, 
-				  VkDeviceMemory& bufferMemory, 
-				  VkDevice device, 
-				  VkPhysicalDevice physicalDevice);
+	VkShaderModule createShaderModule(const std::vector<char>& code, VkDevice device);
 
-uint32_t findMemoryType(uint32_t typeFilter, 
-						VkMemoryPropertyFlags properties, 
-						VkPhysicalDevice physicalDevice); 
+	void createBuffer(VkDeviceSize size, 
+					  VkBufferUsageFlags usage, 
+					  VkMemoryPropertyFlags properties,
+					  VkBuffer& buffer, 
+					  VkDeviceMemory& bufferMemory, 
+					  VkDevice device, 
+					  VkPhysicalDevice physicalDevice);
 
-bool checkDeviceExtensionSupport(VkPhysicalDevice device, 
-								const std::vector<const char*> deviceExtensions);
+	uint32_t findMemoryType(uint32_t typeFilter, 
+							VkMemoryPropertyFlags properties, 
+							VkPhysicalDevice physicalDevice); 
 
-VkImageView createImageView(VkDevice device, 
-							VkImage image, 
-							VkFormat format, 
-							VkImageAspectFlags aspectFlags, 
-							uint32_t mipLevels);
+	bool checkDeviceExtensionSupport(VkPhysicalDevice device, 
+									const std::vector<const char*> deviceExtensions);
 
-VkFormat findDepthFormat(VkPhysicalDevice device);
+	VkImageView createImageView(VkDevice device, 
+								VkImage image, 
+								VkFormat format, 
+								VkImageAspectFlags aspectFlags, 
+								uint32_t mipLevels);
 
-VkFormat findSupportedFormat(VkPhysicalDevice device, 
-							const std::vector<VkFormat>& candidates, 
-							VkImageTiling tiling, 
-							VkFormatFeatureFlags features);
+	VkFormat findDepthFormat(VkPhysicalDevice device);
 
-VkCommandBuffer beginSingleTimeCommands(VkDevice device, VkCommandPool commandPool);
+	VkFormat findSupportedFormat(VkPhysicalDevice device, 
+								const std::vector<VkFormat>& candidates, 
+								VkImageTiling tiling, 
+								VkFormatFeatureFlags features);
 
-void endSingleTimeCommands(VkDevice device, 
-						   VkCommandBuffer commandBuffer, 
-					       VkCommandPool commandPool, 
-						   VkQueue graphicsQueue);
+	VkCommandBuffer beginSingleTimeCommands(VkDevice device, VkCommandPool commandPool);
 
-bool hasStencilComponent(VkFormat format);
+	void endSingleTimeCommands(VkDevice device, 
+							   VkCommandBuffer commandBuffer, 
+							   VkCommandPool commandPool, 
+							   VkQueue graphicsQueue);
+
+	bool hasStencilComponent(VkFormat format);
+
+}//Krizzin

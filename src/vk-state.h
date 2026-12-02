@@ -6,65 +6,69 @@
 #include <iostream>
 #include "vulkan/vulkan.h"
 
-// singelton struct with common vulkan things which are shared/all used in the different files
-struct VkState {
+namespace Krizzin {
 
-	VkSurfaceKHR surface;
-    GLFWwindow* window; //TODO: raw ptr very naughty
+	// singelton struct with common vulkan things which are shared/all used in the different files
+	struct VkState {
 
-	VkInstance instance;
-	VkDebugUtilsMessengerEXT debugMessenger;
+		VkSurfaceKHR surface;
+		GLFWwindow* window; //TODO: raw ptr very naughty
 
-	VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
-	VkDevice device;
+		VkInstance instance;
+		VkDebugUtilsMessengerEXT debugMessenger;
 
-	VkSampleCountFlagBits msaaSamples = VK_SAMPLE_COUNT_1_BIT;
-	VkRenderPass renderPass;
+		VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+		VkDevice device;
 
-	// commands
-		VkQueue graphicsQueue;
-		VkQueue presentQueue;
+		VkSampleCountFlagBits msaaSamples = VK_SAMPLE_COUNT_1_BIT;
+		VkRenderPass renderPass;
 
-		VkCommandPool commandPool;
-		std::vector<VkCommandBuffer> commandBuffers;
+		// commands
+			VkQueue graphicsQueue;
+			VkQueue presentQueue;
 
-		VkCommandBuffer setupBuffer;
+			VkCommandPool commandPool;
+			std::vector<VkCommandBuffer> commandBuffers;
 
-	// swapchain
-		VkSwapchainKHR swapchain;
-		std::vector<VkImage> swapchainImages;
-		VkFormat swapchainImageFormat;
-		VkExtent2D swapchainExtent;
-		std::vector<VkImageView> swapchainImageViews;
-		std::vector<VkFramebuffer> swapchainFramebuffers;
+			VkCommandBuffer setupBuffer;
 
-	// pipelines
-		VkPipelineLayout particlePipelineLayout;
-		VkPipeline particleGraphicsPipeline;
+		// swapchain
+			VkSwapchainKHR swapchain;
+			std::vector<VkImage> swapchainImages;
+			VkFormat swapchainImageFormat;
+			VkExtent2D swapchainExtent;
+			std::vector<VkImageView> swapchainImageViews;
+			std::vector<VkFramebuffer> swapchainFramebuffers;
 
-		VkPipelineLayout pipelineLayout;
-		VkPipeline graphicsPipeline;
+		// pipelines
+			VkPipelineLayout particlePipelineLayout;
+			VkPipeline particleGraphicsPipeline;
 
-	// sync
-		std::vector<VkSemaphore> imageAvailableSemaphores;
-		std::vector<VkSemaphore> renderFinishedSemaphores;
-		std::vector<VkFence> inFlightFences;
-		uint32_t currentFrame = 0;
+			VkPipelineLayout pipelineLayout;
+			VkPipeline graphicsPipeline;
 
-	// runtime
-		bool resetPos = false;
-		bool cursorFree = false;
-		bool framebufferResized = false;
+		// sync
+			std::vector<VkSemaphore> imageAvailableSemaphores;
+			std::vector<VkSemaphore> renderFinishedSemaphores;
+			std::vector<VkFence> inFlightFences;
+			uint32_t currentFrame = 0;
 
-		glm::vec3 movement;
-		glm::vec2 oldPos = {0,0};
-		glm::vec2 moveAmount = glm::vec2(0, 1.570795);
+		// runtime
+			bool resetPos = false;
+			bool cursorFree = false;
+			bool framebufferResized = false;
 
-	static VkState& getInstance() {
-		static VkState instance;
-		return instance;
-	}
+			glm::vec3 movement;
+			glm::vec2 oldPos = {0,0};
+			glm::vec2 moveAmount = glm::vec2(0, 1.570795);
 
-private:
-	VkState() {}
-};
+		static VkState& getInstance() {
+			static VkState instance;
+			return instance;
+		}
+
+	private:
+		VkState() {}
+	};
+
+}//Krizzin
