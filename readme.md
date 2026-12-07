@@ -1,7 +1,6 @@
 # vulkan renderer
 
 A small (and very work in progress) vulkan renderer with a variety of features.
-Currently being heavily reformated.
 
 ### features
 + blinn phong shading
